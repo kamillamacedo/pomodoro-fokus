@@ -225,5 +225,5 @@ function updateStartPauseButtonState() {
 }
 
 document.addEventListener("requestTimerReset", () => {
-  timerActions.handleReset();
+  timerActions.reset();
 });
