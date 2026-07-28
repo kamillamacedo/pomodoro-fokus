@@ -1,3 +1,5 @@
+const tasksListCard = document.querySelector(".app__section-task-list");
+const taskListButtonsCard = document.querySelector(".app__section-task-header__ul");
 const addTaskBtt = document.querySelector(".app__button--add-task");
 const formAddTask = document.querySelector(".app__form-add-task ");
 const formTaskLabel = document.querySelector(".app__form-label");
@@ -13,9 +15,15 @@ const cancelTaskBtt = document.querySelector(
   ".app__form-footer__button--cancel",
 );
 
-const clearCompletedTaskBtt = document.querySelector("#btn-remove-completed");
+const taskActions = {
+  "select": selectTask, 
+  "edit": editTask,
+};
 
-const clearAllTaskBtt = document.querySelector("#btn-remove-all");
+const globalActions ={
+  "clear-all": clearAllTasks,
+  "clear-completed": clearCompletedTasks,
+};
 
 let tasksList = JSON.parse(localStorage.getItem("tasks")) || [];
 let selectedTask = null;
@@ -23,6 +31,25 @@ let liSelectedTask = null;
 let activeTask = null;
 let isTimerRunning = false;
 let isTimerLessed = false;
+
+tasksListCard.addEventListener("click", (event) => {
+  const targetTask = event.target.closest("[data-action]");
+  if (targetTask === null) {
+    return;
+  }
+  const action = targetTask.getAttribute("data-action");
+
+  const selectedTaskElement = targetTask.closest(".app__section-task-list-item");
+  if (selectedTaskElement === null) {
+    return;
+  }
+  const taskIndex = selectedTaskElement.getAttribute("data-index");
+  const taskData = tasksList[taskIndex];
+  const execution = taskActions[action];
+  if (execution) {
+    execution(taskData, selectedTaskElement);
+  }
+});
 
 addTaskBtt.addEventListener("click", () => {
   formAddTask.classList.toggle("hidden");
@@ -60,7 +87,7 @@ deleteTaskBtt.addEventListener("click", () => {
   renderTasksList();
 });
 
-function createTaskElement(task) {
+function createTaskElement(task,index) {
   const li = document.createElement("li");
   li.classList.add("app__section-task-list-item");
 
@@ -78,22 +105,28 @@ function createTaskElement(task) {
   const button = document.createElement("button");
   button.classList.add("app_button-edit");
 
-  button.onclick = () => {
-    textareaTask.value = task.description;
-    formAddTask.classList.remove("hidden");
-    formTaskLabel.innerText = "Editing task:";
-    selectedTask = task;
-  };
-
   const buttonImg = document.createElement("img");
   buttonImg.src = "./images/edit.png";
+  
   button.append(buttonImg);
+  button.dataset.action = "edit";
 
   li.append(svg);
   li.append(paragraph);
   li.append(button);
+  li.dataset.action = "select"
+  li.dataset.index = index
 
-  li.onclick = () => {
+   if (task.completed === true) {
+    li.classList.remove("app__section-task-list-item-active");
+    li.classList.add("app__section-task-list-item-complete");
+    button.setAttribute("disabled", "disabled");
+  }
+
+  return li;
+}
+
+function selectTask(taskData, selectedTaskElement) {
     if (liSelectedTask !== null) {
       if (isTimerRunning === true) {
         return;
@@ -125,7 +158,7 @@ function createTaskElement(task) {
       ".app__section-task-list-item-active",
     );
 
-    if (activeElement === li) {
+    if (activeElement === selectedTaskElement) {
       activeElement.classList.remove("app__section-task-list-item-active");
       taskDescriptionParagraph.textContent = "";
       liSelectedTask = null;
@@ -136,27 +169,27 @@ function createTaskElement(task) {
     if (activeElement) {
       activeElement.classList.remove("app__section-task-list-item-active");
     }
-    taskDescriptionParagraph.textContent = task.description;
-    liSelectedTask = li;
-    activeTask = task;
-    li.classList.add("app__section-task-list-item-active");
-  };
+    taskDescriptionParagraph.textContent = taskData.description;
+    liSelectedTask = selectedTaskElement;
+    activeTask = taskData;
+    selectedTaskElement.classList.add("app__section-task-list-item-active");
 
-  if (task.completed === true) {
-    li.classList.remove("app__section-task-list-item-active");
-    li.classList.add("app__section-task-list-item-complete");
-    button.setAttribute("disabled", "disabled");
-  }
-
-  return li;
 }
 
 function renderTasksList() {
   tasksListDisplay.innerHTML = "";
-  tasksList.forEach((task) => {
-    const taskElement = createTaskElement(task);
+  tasksList.forEach((task, index) => {
+    const taskElement = createTaskElement(task,index);
     tasksListDisplay.append(taskElement);
   });
+}
+
+function editTask (taskData, selectedTaskElement) {
+    selectTask(taskData, selectedTaskElement);
+    textareaTask.value = taskData.description;
+    formAddTask.classList.remove("hidden");
+    formTaskLabel.innerText = "Editing task:";
+    selectedTask = taskData;
 }
 
 renderTasksList();
@@ -181,17 +214,30 @@ document.addEventListener("focusEnd", () => {
   }
 });
 
-clearCompletedTaskBtt.addEventListener("click", () => {
+taskListButtonsCard.addEventListener("click", (event)=>{
+   const targetBtt= event.target.closest("[data-action]");
+  if (targetBtt === null) {
+    return;
+  }
+  const action = targetBtt.getAttribute("data-action");
+
+  const execution = globalActions[action];
+  if (execution) {
+    execution();
+  }
+})
+
+function clearCompletedTasks () {
   tasksList = tasksList.filter((task) => task.completed === false);
   updateLocalStorage();
   renderTasksList();
-});
+};
 
-clearAllTaskBtt.addEventListener("click", () => {
+function clearAllTasks (){
   tasksList = [];
   updateLocalStorage();
   renderTasksList();
-});
+};
 
 document.addEventListener("timerStart", () => {
   isTimerRunning = true;
