@@ -1,9 +1,11 @@
+import { getTasks, createTask, updateTask, deleteTask } from "./tasks-api.js";
+
 const tasksListCard = document.querySelector(".app__section-task-list");
 const taskListButtonsCard = document.querySelector(
   ".app__section-task-header__ul",
 );
 const addTaskBtt = document.querySelector(".app__button--add-task");
-const formAddTask = document.querySelector(".app__form-add-task ");
+const formAddTask = document.querySelector(".app__form-add-task");
 const formTaskLabel = document.querySelector(".app__form-label");
 const textareaTask = document.querySelector(".app__form-textarea");
 const tasksListDisplay = document.querySelector(".app__section-task-list");
@@ -27,7 +29,17 @@ const globalActions = {
   "clear-completed": clearCompletedTasks,
 };
 
-let tasksList = JSON.parse(localStorage.getItem("tasks")) || [];
+let tasksList = [];
+
+function syncTasks() {
+  addTaskBtt.hidden = true;
+  getTasks().then((data) => {
+    tasksList = data;
+    renderTasksList();
+  })
+  .finally(()=> addTaskBtt.hidden = false)
+}
+
 let selectedTask = null;
 let liSelectedTask = null;
 let activeTask = null;
@@ -62,7 +74,8 @@ addTaskBtt.addEventListener("click", () => {
   selectedTask = null;
 });
 
-formAddTask.addEventListener("submit", (event) => {
+formAddTask.addEventListener("submit", async (event) => {
+  debugger
   event.preventDefault();
 
   const task = {
@@ -70,25 +83,27 @@ formAddTask.addEventListener("submit", (event) => {
     completed: false,
   };
   if (selectedTask === null) {
-    tasksList.push(task);
+    await createTask(task)
+      syncTasks();
+      clearForm();
   } else {
     selectedTask.description = textareaTask.value;
+    await updateTask(selectedTask)
+      syncTasks();
+      clearForm();
   }
-
-  updateLocalStorage();
-
-  clearForm();
-
-  renderTasksList();
 });
 
 cancelTaskBtt.addEventListener("click", clearForm);
 
-deleteTaskBtt.addEventListener("click", () => {
-  tasksList = tasksList.filter((task) => task !== selectedTask);
-  updateLocalStorage();
-  clearForm();
-  renderTasksList();
+deleteTaskBtt.addEventListener("click", async () => {
+  if (selectedTask !== null) {
+    await deleteTask(selectedTask.id);
+    syncTasks();
+    clearForm();
+  } else {
+    return;
+  }
 });
 
 function createTaskElement(task, index) {
@@ -195,25 +210,20 @@ function editTask(taskData, selectedTaskElement) {
   selectedTask = taskData;
 }
 
-renderTasksList();
-
 function clearForm() {
   textareaTask.value = "";
   selectedTask = null;
   formAddTask.classList.add("hidden");
 }
 
-function updateLocalStorage() {
-  const tasksListInText = JSON.stringify(tasksList);
-  localStorage.setItem("tasks", tasksListInText);
-}
-
-document.addEventListener("focusEnd", () => {
+document.addEventListener("focusEnd", async () => {
   if (liSelectedTask) {
     activeTask.completed = true;
-    updateLocalStorage();
+    await updateTask(activeTask);
+    syncTasks();
     isTimerLessed = false;
-    renderTasksList();
+  } else {
+    return;
   }
 });
 
@@ -230,19 +240,17 @@ taskListButtonsCard.addEventListener("click", (event) => {
   }
 });
 
-function clearCompletedTasks() {
-  tasksList = tasksList.filter((task) => task.completed === false);
-  updateLocalStorage();
-  renderTasksList();
+async function clearCompletedTasks() {
+  await Promise.all(tasksList.filter(t => t.completed).map(t => deleteTask(t.id)))
+  syncTasks();
   if (activeTask !== null && activeTask.completed === true) {
     resetActiveTaskState();
   }
 }
 
-function clearAllTasks() {
-  tasksList = [];
-  updateLocalStorage();
-  renderTasksList();
+async function clearAllTasks() {
+  await Promise.all(tasksList.map(t => deleteTask(t.id)))
+  syncTasks();
   resetActiveTaskState();
 }
 
@@ -251,6 +259,7 @@ function resetActiveTaskState() {
   liSelectedTask = null;
   activeTask = null;
 }
+
 
 document.addEventListener("timerStart", () => {
   isTimerRunning = true;
@@ -268,3 +277,5 @@ document.addEventListener("timerClean", () => {
   isTimerRunning = false;
   isTimerLessed = false;
 });
+
+syncTasks();
