@@ -426,6 +426,10 @@ h6 {
   fill: #00f4bf;
 }
 
+.app__section-task-list-item-complete .app__section-task-list-item-description {
+  text-decoration: line-through;
+}
+
 .app__form-add-task {
   padding: 1.6rem;
   border-radius: 0.8rem;

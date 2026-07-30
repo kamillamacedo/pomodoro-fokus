@@ -22,6 +22,7 @@ const cancelTaskBtt = document.querySelector(
 const taskActions = {
   select: selectTask,
   edit: editTask,
+  complete: completeTask,
 };
 
 const globalActions = {
@@ -53,6 +54,10 @@ tasksListCard.addEventListener("click", (event) => {
     return;
   }
   const action = targetTask.getAttribute("data-action");
+
+  if (action === "edit" || action === "complete") {
+    event.stopPropagation();
+  }
 
   const selectedTaskElement = targetTask.closest(
     ".app__section-task-list-item",
@@ -119,6 +124,8 @@ function createTaskElement(task, index) {
             <path d="M9 16.1719L19.5938 5.57812L21 6.98438L9 18.9844L3.42188 13.4062L4.82812 12L9 16.1719Z" fill="#01080E"></path>
         </svg>
     `;
+  svg.dataset.action = "complete";
+
   const paragraph = document.createElement("p");
   paragraph.textContent = task.description;
   paragraph.classList.add("app__section-task-list-item-description");
@@ -142,6 +149,8 @@ function createTaskElement(task, index) {
     li.classList.remove("app__section-task-list-item-active");
     li.classList.add("app__section-task-list-item-complete");
     button.setAttribute("disabled", "disabled");
+  } else {
+    button.removeAttribute("disabled");
   }
 
   return li;
@@ -212,6 +221,15 @@ function editTask(taskData, selectedTaskElement) {
   formTaskLabel.innerText = "Editing task:";
   selectedTask = taskData;
 }
+
+async function completeTask(taskData, selectedTaskElement) {
+  taskData.completed = !taskData.completed;
+  await updateTask(taskData);
+  syncTasks();
+  if(taskData === activeTask) {
+    resetActiveTaskState();
+  }
+};
 
 function clearForm() {
   textareaTask.value = "";
