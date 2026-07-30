@@ -33,11 +33,12 @@ let tasksList = [];
 
 function syncTasks() {
   addTaskBtt.hidden = true;
-  getTasks().then((data) => {
-    tasksList = data;
-    renderTasksList();
-  })
-  .finally(()=> addTaskBtt.hidden = false)
+  getTasks()
+    .then((data) => {
+      tasksList = data;
+      renderTasksList();
+    })
+    .finally(() => (addTaskBtt.hidden = false));
 }
 
 let selectedTask = null;
@@ -69,13 +70,14 @@ tasksListCard.addEventListener("click", (event) => {
 
 addTaskBtt.addEventListener("click", () => {
   formAddTask.classList.toggle("hidden");
+  formAddTask.inert = false;
   textareaTask.value = "";
   formTaskLabel.innerText = "Adding task:";
   selectedTask = null;
+  
 });
 
 formAddTask.addEventListener("submit", async (event) => {
-  debugger
   event.preventDefault();
 
   const task = {
@@ -83,14 +85,14 @@ formAddTask.addEventListener("submit", async (event) => {
     completed: false,
   };
   if (selectedTask === null) {
-    await createTask(task)
-      syncTasks();
-      clearForm();
+    await createTask(task);
+    syncTasks();
+    clearForm();
   } else {
     selectedTask.description = textareaTask.value;
-    await updateTask(selectedTask)
-      syncTasks();
-      clearForm();
+    await updateTask(selectedTask);
+    syncTasks();
+    clearForm();
   }
 });
 
@@ -204,6 +206,7 @@ function renderTasksList() {
 
 function editTask(taskData, selectedTaskElement) {
   selectTask(taskData, selectedTaskElement);
+  formAddTask.inert = false;
   textareaTask.value = taskData.description;
   formAddTask.classList.remove("hidden");
   formTaskLabel.innerText = "Editing task:";
@@ -214,6 +217,7 @@ function clearForm() {
   textareaTask.value = "";
   selectedTask = null;
   formAddTask.classList.add("hidden");
+  formAddTask.inert = true;
 }
 
 document.addEventListener("focusEnd", async () => {
@@ -241,7 +245,9 @@ taskListButtonsCard.addEventListener("click", (event) => {
 });
 
 async function clearCompletedTasks() {
-  await Promise.all(tasksList.filter(t => t.completed).map(t => deleteTask(t.id)))
+  await Promise.all(
+    tasksList.filter((t) => t.completed).map((t) => deleteTask(t.id)),
+  );
   syncTasks();
   if (activeTask !== null && activeTask.completed === true) {
     resetActiveTaskState();
@@ -249,7 +255,7 @@ async function clearCompletedTasks() {
 }
 
 async function clearAllTasks() {
-  await Promise.all(tasksList.map(t => deleteTask(t.id)))
+  await Promise.all(tasksList.map((t) => deleteTask(t.id)));
   syncTasks();
   resetActiveTaskState();
 }
@@ -259,7 +265,6 @@ function resetActiveTaskState() {
   liSelectedTask = null;
   activeTask = null;
 }
-
 
 document.addEventListener("timerStart", () => {
   isTimerRunning = true;
